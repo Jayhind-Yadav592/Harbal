@@ -1,0 +1,109 @@
+/**
+ * Herba Design System Tokens
+ *
+ * Calibrated from the Herba desktop screen recording (1376x736) and
+ * structured for full multi-site reusability via ThemeProvider / siteConfig.
+ */
+
+:root {
+  /* === Colors: Surfaces === */
+  --ds-color-bg-primary: #ffffff;
+  --ds-color-bg-secondary: #f2f5f3;
+  --ds-color-bg-card-sage: #e0eae1;
+  --ds-color-bg-card-soft: #ebf0ec;
+  --ds-color-bg-pill-neutral: #f5f6f5;
+  --ds-color-bg-surface: #ffffff;
+  --ds-color-bg-inverse: #062118;
+  --ds-color-bg-botanical-edge: #03150e;
+  --ds-color-bg-botanical-teal: #0b3d30;
+  --ds-color-bg-botanical-canopy: #12543d;
+  --ds-color-bg-emerald: #073c26;
+  --ds-color-bg-emerald-btn: #0b4d0f;
+  --ds-color-bg-brand-pill: #184432;
+  --ds-color-bg-overlay: rgb(6 33 24 / 0.68);
+  --ds-gradient-botanical: radial-gradient(ellipse 90% 80% at 72% 38%, rgb(18 84 61 / 0.72) 0%, rgb(11 61 48 / 0.45) 45%, rgb(3 21 14 / 0.96) 100%), linear-gradient(135deg, #041911 0%, #093529 52%, #052017 100%);
+
+  /* === Colors: Ink / Typography === */
+  --ds-color-text-primary: #112312;
+  --ds-color-text-secondary: #636b64;
+  --ds-color-text-muted: #7a837b;
+  --ds-color-text-inverse: #ffffff;
+  --ds-color-text-inverse-muted: #c8d1c7;
+
+  /* === Colors: Brand & Accents === */
+  --ds-color-accent-primary: #f7bf0c;
+  --ds-color-accent-primary-hover: #e0ab06;
+  --ds-color-accent-primary-contrast: #112312;
+  --ds-color-accent-secondary: #0b4d0f;
+  --ds-color-accent-secondary-hover: #08390b;
+  --ds-color-accent-secondary-contrast: #ffffff;
+  --ds-color-accent-leaf: #679d10;
+  --ds-color-accent-eyebrow: #d89f08;
+
+  /* === Colors: Borders & Focus === */
+  --ds-color-border-subtle: #dce3dd;
+  --ds-color-border-strong: #9fb0a1;
+  --ds-color-border-inverse: rgb(255 255 255 / 0.16);
+  --ds-color-focus-ring: #f7bf0c;
+
+  /* === Typography: Families === */
+  --ds-font-display: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ds-font-body: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* === Typography: Scale === */
+  --ds-text-h1: clamp(2.5rem, 4.3vw, 3.875rem);
+  --ds-text-h2: clamp(1.85rem, 3.2vw, 2.75rem);
+  --ds-text-h3: clamp(1.125rem, 1.5vw, 1.375rem);
+  --ds-text-h4: 1.0625rem;
+  --ds-text-body-lg: 1.0625rem;
+  --ds-text-body: 0.9375rem;
+  --ds-text-sm: 0.875rem;
+  --ds-text-eyebrow: 0.875rem;
+  --ds-text-button: 0.9375rem;
+  --ds-text-nav: 0.9375rem;
+
+  /* === Typography: Rhythm & Tracking === */
+  --ds-lh-display: 1.1;
+  --ds-lh-heading: 1.16;
+  --ds-lh-body: 1.6;
+  --ds-tracking-display: -0.03em;
+  --ds-tracking-eyebrow: 0;
+  --ds-weight-heading: 600;
+  --ds-weight-medium: 500;
+  --ds-weight-body: 400;
+
+  /* === Layout & Spacing === */
+  --ds-container-gutter: clamp(1rem, 3vw, 2.5rem);
+  --ds-container-max: calc(1216px + (var(--ds-container-gutter) * 2));
+  --ds-container-narrow: 840px;
+  --ds-shell-inset: 0.5rem;
+  --ds-section-py-sm: clamp(2.5rem, 4.5vw, 3.75rem);
+  --ds-section-py-md: clamp(3.5rem, 6vw, 5.25rem);
+  --ds-section-py-lg: clamp(4.25rem, 7vw, 6.5rem);
+  --ds-grid-gap: clamp(1.25rem, 2.5vw, 2.25rem);
+  --ds-header-height: 96px;
+
+  /* === Radii === */
+  --ds-radius-sm: 0.5rem;
+  --ds-radius-md: 0.9375rem;
+  --ds-radius-lg: 1.25rem;
+  --ds-radius-container: 1.75rem;
+  --ds-radius-pill: 9999px;
+
+  /* === Elevation / Shadows === */
+  --ds-shadow-sm: 0 2px 8px rgb(17 35 18 / 0.06);
+  --ds-shadow-md: 0 12px 32px rgb(17 35 18 / 0.1);
+  --ds-shadow-lg: 0 24px 56px rgb(17 35 18 / 0.18);
+
+  /* === Media Aspect Ratios === */
+  --ds-aspect-hero: 4 / 3;
+  --ds-aspect-card: 16 / 10;
+  --ds-aspect-portrait: 4 / 4.4;
+  --ds-aspect-square: 1 / 1;
+
+  /* === Z-Index Layers === */
+  --ds-z-header: 40;
+  --ds-z-dropdown: 50;
+  --ds-z-drawer: 60;
+}

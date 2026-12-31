@@ -1,0 +1,108 @@
+/**
+ * Herba Motion Tokens & Animation Utilities
+ *
+ * Calibrated from 30fps video bursts (hero slide-ins ~600-850ms,
+ * UI hover/dropdown ~200ms, scroll-triggered count-up >1000ms).
+ */
+
+:root {
+  --ds-motion-duration-fast: 200ms;
+  --ds-motion-duration-base: 650ms;
+  --ds-motion-duration-slow: 850ms;
+
+  --ds-motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-motion-ease-ui: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --ds-motion-distance: 32px;
+  --ds-motion-scale-start: 0.96;
+  --ds-motion-stagger: 100ms;
+}
+
+/* === Reveal Primitive States === */
+.ds-reveal {
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-duration: var(--ds-reveal-duration, var(--ds-motion-duration-base));
+  transition-timing-function: var(--ds-reveal-ease, var(--ds-motion-ease-standard));
+  transition-delay: calc(var(--ds-reveal-delay, 0ms) + (var(--ds-stagger-index, 0) * var(--ds-stagger-step, var(--ds-motion-stagger))));
+  will-change: opacity, transform;
+}
+
+.ds-reveal[data-preset="fade"] {
+  transform: none;
+}
+
+.ds-reveal[data-preset="fade-up"] {
+  transform: translate3d(0, var(--ds-motion-distance), 0);
+}
+
+.ds-reveal[data-preset="fade-down"] {
+  transform: translate3d(0, calc(var(--ds-motion-distance) * -1), 0);
+}
+
+.ds-reveal[data-preset="fade-left"] {
+  transform: translate3d(var(--ds-motion-distance), 0, 0);
+}
+
+.ds-reveal[data-preset="fade-right"] {
+  transform: translate3d(calc(var(--ds-motion-distance) * -1), 0, 0);
+}
+
+.ds-reveal[data-preset="scale-in"] {
+  transform: scale(var(--ds-motion-scale-start));
+}
+
+.ds-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* === Continuous Marquee === */
+@keyframes ds-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes ds-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* === Interactive Utility Transitions === */
+.ds-hover-lift {
+  transition:
+    transform var(--ds-motion-duration-fast) var(--ds-motion-ease-ui),
+    box-shadow var(--ds-motion-duration-fast) var(--ds-motion-ease-ui);
+}
+
+.ds-hover-lift:hover {
+  transform: translateY(-3px);
+}
+
+/* === Reduced Motion Override === */
+@media (prefers-reduced-motion: reduce) {
+  .ds-reveal {
+    opacity: 1;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .ds-hover-lift,
+  .ds-hover-lift:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .ds-marquee-track {
+    animation: none !important;
+  }
+}
