@@ -1,0 +1,7 @@
+# Robots directives for VANMOOL Herbal (https://prcsurgical.com/herbal)
+User-agent: *
+Allow: /herbal
+Disallow: /herbal/tokens
+Disallow: /herbal/404
+
+Sitemap: https://prcsurgical.com/herbal/sitemap.xml

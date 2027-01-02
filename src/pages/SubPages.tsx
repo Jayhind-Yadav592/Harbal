@@ -1,34 +1,120 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
 import { Button, PageHeroBanner, Reveal, Section } from '../design-system';
 import type { SiteConfig } from '../config/siteConfig';
-import { BLOG_POSTS } from '../config/herbaData';
 import {
+  CATALOG_PRODUCTS,
   getCatalogProductBySlug,
   getCategoryById,
   getProductsByCategory,
+  isValidCategoryId,
+  type ProductCategoryId,
 } from '../config/catalogData';
 import {
-  BlogSection,
+  CATEGORY_SEO_META,
+  buildBreadcrumbSchema,
+  buildCollectionPageSchema,
+  buildProductSchema,
+  getProductExtendedOverview,
+  getProductSeoDescription,
+  getProductSeoTitle,
+} from '../config/seoConfig';
+import { PRIVACY_POLICY_DOC, TERMS_AND_CONDITIONS_DOC } from '../config/legalDocuments';
+import { useI18n } from '../i18n/I18nContext';
+import { getLocalizedCategory, getLocalizedProduct } from '../i18n/helpers';
+import { SeoHead } from '../components/seo/SeoHead';
+import {
   CatalogProductCard,
   CatalogSection,
   CraftedLivingSection,
   FaqSection,
   HerbaEyebrow,
+  IngredientCardsSection,
   IngredientsSection,
   PromoBannerSection,
   StandardsSection,
-  TeamSection,
-  TestimonialsSection,
 } from '../components/sections/HerbaSections';
-import { BlogThumbnailArtwork } from '../components/visuals/BotanicalVisuals';
 
 export function ProductsPage({ config }: { config: SiteConfig }) {
+  const { t } = useI18n();
+  const { categoryId: routeParamCategory } = useParams();
+  const [searchParams] = useSearchParams();
+  const queryCategory = searchParams.get('category');
+
+  const resolvedInitialCategory: ProductCategoryId | 'all' = isValidCategoryId(
+    routeParamCategory ?? null
+  )
+    ? (routeParamCategory as ProductCategoryId)
+    : isValidCategoryId(queryCategory)
+      ? queryCategory
+      : 'all';
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<ProductCategoryId | 'all'>(
+    resolvedInitialCategory
+  );
+
+  useEffect(() => {
+    setSelectedCategoryId(resolvedInitialCategory);
+  }, [resolvedInitialCategory]);
+
+  const activeCategory =
+    selectedCategoryId === 'all' ? undefined : getCategoryById(selectedCategoryId);
+  const categorySeo = activeCategory ? CATEGORY_SEO_META[activeCategory.id] : undefined;
+
+  const seoTitle = categorySeo
+    ? categorySeo.title
+    : 'Herbal Products Catalogue (89 Formulations) | VANMOOL';
+  const seoDescription = categorySeo
+    ? categorySeo.description
+    : 'Browse 89 standardized herbal capsules, tablets, powders, resins, and oils across 8 wellness categories at VANMOOL Herbal for wholesale and D2C inquiries.';
+  const canonicalPath = activeCategory
+    ? `/products/category/${activeCategory.id}`
+    : '/products';
+
+  const productCount = activeCategory
+    ? getProductsByCategory(activeCategory.id).length
+    : CATALOG_PRODUCTS.length;
+
+  const breadcrumbItems = activeCategory
+    ? [
+        { name: 'Home', path: '/' },
+        { name: 'Products', path: '/products' },
+        { name: activeCategory.title, path: `/products/category/${activeCategory.id}` },
+      ]
+    : [
+        { name: 'Home', path: '/' },
+        { name: 'Products', path: '/products' },
+      ];
+
   return (
     <>
-      <PageHeroBanner config={config} title="Our Products" breadcrumbCurrent="Products" />
-      <CatalogSection />
+      <SeoHead
+        title={seoTitle}
+        description={seoDescription}
+        canonicalPath={canonicalPath}
+        ogImage={activeCategory?.previewImage}
+        schemas={[
+          buildCollectionPageSchema(
+            activeCategory ? activeCategory.title : 'VANMOOL Herbal Products Catalogue',
+            seoDescription,
+            canonicalPath,
+            productCount
+          ),
+          buildBreadcrumbSchema(breadcrumbItems),
+        ]}
+      />
+      <PageHeroBanner
+        config={config}
+        eyebrow={t.subpages.productsHeroEyebrow}
+        title={activeCategory ? activeCategory.title : t.subpages.productsHeroTitle}
+        description={categorySeo ? categorySeo.seoIntro : t.subpages.productsHeroDescription}
+        breadcrumbCurrent={activeCategory ? activeCategory.shortLabel : t.subpages.productsBreadcrumb}
+      />
+      <CatalogSection
+        routeCategoryId={resolvedInitialCategory}
+        onCategoryChange={setSelectedCategoryId}
+      />
       <PromoBannerSection />
       <StandardsSection />
     </>
@@ -36,6 +122,7 @@ export function ProductsPage({ config }: { config: SiteConfig }) {
 }
 
 export function ProductDetailPage({ config }: { config: SiteConfig }) {
+  const { t } = useI18n();
   const { slug } = useParams();
   const product = slug ? getCatalogProductBySlug(slug) : undefined;
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
@@ -50,15 +137,41 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
     return <NotFoundPage config={config} />;
   }
 
+  const localized = getLocalizedProduct(t, product);
   const category = getCategoryById(product.categoryId);
+  const categoryLoc = category ? getLocalizedCategory(t, category) : undefined;
   const activeMedia = product.gallery[selectedImageIdx] ?? product.gallery[0];
   const relatedProducts = getProductsByCategory(product.categoryId)
     .filter((candidate) => candidate.slug !== product.slug)
     .slice(0, 3);
 
+  const productSchemas = [
+    buildProductSchema(product, category),
+    buildBreadcrumbSchema([
+      { name: 'Home', path: '/' },
+      { name: 'Products', path: '/products' },
+      ...(category
+        ? [{ name: category.title, path: `/products/category/${category.id}` }]
+        : []),
+      { name: product.name, path: `/products/${product.slug}` },
+    ]),
+  ];
+
   return (
     <>
-      <PageHeroBanner config={config} title={product.name} breadcrumbCurrent={product.name} />
+      <SeoHead
+        title={getProductSeoTitle(product)}
+        description={getProductSeoDescription(product, category)}
+        canonicalPath={`/products/${product.slug}`}
+        ogType="product"
+        ogImage={activeMedia.src}
+        schemas={productSchemas}
+      />
+      <PageHeroBanner
+        config={config}
+        title={localized.name}
+        breadcrumbCurrent={localized.name}
+      />
 
       <Section surface="primary" padding="md">
         <div className="hb-standards-grid">
@@ -67,12 +180,18 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
               <div className="hb-gallery-stage">
                 <img
                   src={activeMedia.src}
-                  alt={activeMedia.alt}
+                  alt={
+                    product.brand
+                      ? `${localized.name} (${localized.packSize})`
+                      : t.productDetail.galleryAlt(localized.name, localized.packSize)
+                  }
+                  width={1200}
+                  height={1600}
                   className="hb-gallery-stage__photo"
                 />
               </div>
 
-              <div className="hb-gallery-thumbs" role="group" aria-label="Product image gallery">
+              <div className="hb-gallery-thumbs" role="group" aria-label={t.productDetail.galleryAria}>
                 {product.gallery.map((media, idx) => (
                   <button
                     key={`${media.role}-${idx}`}
@@ -83,8 +202,15 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
                     aria-pressed={idx === selectedImageIdx}
                     onClick={() => setSelectedImageIdx(idx)}
                   >
-                    <img src={media.src} alt="" className="hb-gallery-thumb__img" />
-                    <span>{media.label}</span>
+                    <img
+                      src={media.src}
+                      alt=""
+                      width={1200}
+                      height={1600}
+                      loading="lazy"
+                      className="hb-gallery-thumb__img"
+                    />
+                    <span>{t.productDetail.frontViewLabel}</span>
                   </button>
                 ))}
               </div>
@@ -93,49 +219,51 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
 
           <Reveal preset="fade-left" trigger="mount" delayMs={80}>
             <div className="ds-stack-md">
-              {category && (
-                <Link to={`/products?category=${category.id}`} style={{ width: 'fit-content' }}>
-                  <HerbaEyebrow label={category.title} />
+              {category && categoryLoc && (
+                <Link to={`/products/category/${category.id}`} style={{ width: 'fit-content' }}>
+                  <HerbaEyebrow label={categoryLoc.title} />
                 </Link>
               )}
-              <h2>{product.name}</h2>
+
+              <h2>Product Overview &amp; Specifications</h2>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                 <span className="hb-inquiry-pill" style={{ fontSize: '0.95rem', padding: '0.4rem 0.9rem' }}>
-                  Inquire for Price
+                  {t.productDetail.inquireForPrice}
                 </span>
-                <span className="hb-benefit-pill">{product.packSize}</span>
-                <span className="hb-benefit-pill">{product.dosageForm}</span>
+                <span className="hb-benefit-pill">{localized.packSize}</span>
+                <span className="hb-benefit-pill">{localized.dosageForm}</span>
               </div>
 
-              <p className="hb-muted">{product.summary}</p>
+              <p className="hb-muted">{localized.summary}</p>
+              <p className="hb-muted">{getProductExtendedOverview(product, category)}</p>
 
               <ul className="hb-checklist">
                 <li>
                   <span className="hb-check-dot" aria-hidden="true">
                     <Check size={13} strokeWidth={3} />
                   </span>
-                  <span>Brand: {config.brand.name}</span>
+                  <span>{t.productDetail.brandItem(product.brand ?? config.brand.name)}</span>
                 </li>
-                {category && (
+                {categoryLoc && (
                   <li>
                     <span className="hb-check-dot" aria-hidden="true">
                       <Check size={13} strokeWidth={3} />
                     </span>
-                    <span>Category: {category.title}</span>
+                    <span>{t.productDetail.categoryItem(categoryLoc.title)}</span>
                   </li>
                 )}
                 <li>
                   <span className="hb-check-dot" aria-hidden="true">
                     <Check size={13} strokeWidth={3} />
                   </span>
-                  <span>Packaging Form: {product.labelSubtitle}</span>
+                  <span>{t.productDetail.formItem(localized.labelSubtitle)}</span>
                 </li>
                 <li>
                   <span className="hb-check-dot" aria-hidden="true">
                     <Check size={13} strokeWidth={3} />
                   </span>
-                  <span>Pack Size: {product.packSize}</span>
+                  <span>{t.productDetail.packSizeItem(localized.packSize)}</span>
                 </li>
               </ul>
 
@@ -153,7 +281,7 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
                   <button
                     type="button"
                     className="ds-btn ds-btn--ghost ds-btn--sm"
-                    aria-label="Decrease quantity"
+                    aria-label={t.productDetail.decreaseQty}
                     onClick={() => setPackCount((c) => Math.max(1, c - 1))}
                   >
                     -
@@ -164,7 +292,7 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
                   <button
                     type="button"
                     className="ds-btn ds-btn--ghost ds-btn--sm"
-                    aria-label="Increase quantity"
+                    aria-label={t.productDetail.increaseQty}
                     onClick={() => setPackCount((c) => c + 1)}
                   >
                     +
@@ -175,14 +303,19 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
                   to={`/contact?product=${encodeURIComponent(product.slug)}&qty=${packCount}`}
                   iconRight={<ArrowRight size={16} />}
                 >
-                  Request Wholesale Quote
+                  {t.productDetail.requestWholesaleQuote}
                 </Button>
                 <Button
-                  to={category ? `/products?category=${category.id}` : '/products'}
+                  to={category ? `/products/category/${category.id}` : '/products'}
                   variant="secondary"
                   iconRight={<ArrowRight size={16} />}
                 >
-                  {category ? `More in ${category.shortLabel}` : 'All Products'}
+                  {categoryLoc
+                    ? t.productDetail.moreInCategory(categoryLoc.shortLabel)
+                    : t.productDetail.allProducts}
+                </Button>
+                <Button to="/ingredients" variant="ghost">
+                  Explore Botanical Ingredients
                 </Button>
               </div>
             </div>
@@ -190,12 +323,15 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
         </div>
       </Section>
 
-      {relatedProducts.length > 0 && (
+      {relatedProducts.length > 0 && categoryLoc && (
         <Section surface="secondary" padding="md">
           <div className="ds-stack-lg">
             <div className="hb-section-intro hb-section-intro--center">
-              <HerbaEyebrow label={category?.shortLabel ?? 'Category Selection'} center />
-              <h2>More from {category?.title ?? 'Catalog'}</h2>
+              <HerbaEyebrow
+                label={categoryLoc.shortLabel || t.productDetail.categorySelectionEyebrow}
+                center
+              />
+              <h2>{t.productDetail.moreFromHeading(categoryLoc.title)}</h2>
             </div>
 
             <div className="hb-products-grid">
@@ -214,9 +350,29 @@ export function ProductDetailPage({ config }: { config: SiteConfig }) {
 }
 
 export function IngredientsPage({ config }: { config: SiteConfig }) {
+  const { t } = useI18n();
+
   return (
     <>
-      <PageHeroBanner config={config} title="Botanical Ingredients" breadcrumbCurrent="Ingredients" />
+      <SeoHead
+        title="Botanical Ingredients & Standardized Extracts | VANMOOL"
+        description="Explore standardized botanical ingredients used across VANMOOL formulations including Turmeric, Ashwagandha, Ginger Root, Moringa, Green Tea, and Black Pepper."
+        canonicalPath="/ingredients"
+        schemas={[
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Ingredients', path: '/ingredients' },
+          ]),
+        ]}
+      />
+      <PageHeroBanner
+        config={config}
+        eyebrow={t.subpages.ingredientsHeroEyebrow}
+        title={t.subpages.ingredientsHeroTitle}
+        description={t.subpages.ingredientsHeroDescription}
+        breadcrumbCurrent={t.subpages.ingredientsBreadcrumb}
+      />
+      <IngredientCardsSection />
       <IngredientsSection />
       <CraftedLivingSection />
       <StandardsSection />
@@ -224,113 +380,135 @@ export function IngredientsPage({ config }: { config: SiteConfig }) {
   );
 }
 
-export function TeamPage({ config }: { config: SiteConfig }) {
-  return (
-    <>
-      <PageHeroBanner config={config} title="Our Team" breadcrumbCurrent="Our Team" />
-      <TeamSection />
-      <TestimonialsSection />
-    </>
-  );
-}
-
-export function TestimonialsPage({ config }: { config: SiteConfig }) {
-  return (
-    <>
-      <PageHeroBanner config={config} title="Testimonials" breadcrumbCurrent="Testimonials" />
-      <TestimonialsSection />
-      <PromoBannerSection />
-    </>
-  );
-}
-
-export function FaqsPage({ config }: { config: SiteConfig }) {
-  return (
-    <>
-      <PageHeroBanner config={config} title="Frequently Asked Questions" breadcrumbCurrent="FAQs" />
-      <FaqSection />
-      <PromoBannerSection />
-    </>
-  );
-}
-
-export function BlogPage({ config }: { config: SiteConfig }) {
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const categories = ['All', 'Wellness', 'Stress', 'Energy'];
-  const visiblePosts =
-    selectedCategory === 'All'
-      ? BLOG_POSTS
-      : BLOG_POSTS.filter((p) => p.category === selectedCategory);
-
-  return (
-    <>
-      <PageHeroBanner config={config} title="Wellness Journal" breadcrumbCurrent="Blog" />
-      <Section surface="primary" padding="md">
-        <div className="ds-stack-lg">
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', justifyContent: 'center' }}>
-            {categories.map((cat) => (
-              <Button
-                key={cat}
-                size="sm"
-                variant={selectedCategory === cat ? 'primary' : 'outline'}
-                onClick={() => setSelectedCategory(cat)}
-              >
-                {cat}
-              </Button>
-            ))}
-          </div>
-
-          <div className="hb-blog-grid">
-            {visiblePosts.map((post) => (
-              <article key={post.slug} className="hb-blog-card">
-                <div className="hb-blog-card__thumb">
-                  {post.imageSrc ? (
-                    <img src={post.imageSrc} alt={post.title} loading="lazy" />
-                  ) : (
-                    <BlogThumbnailArtwork variant={post.visualVariant} />
-                  )}
-                </div>
-                <div className="hb-blog-meta">
-                  <span>{post.author}</span>
-                  <span>&middot;</span>
-                  <span>{post.date}</span>
-                  <span>&middot;</span>
-                  <span>{post.category}</span>
-                </div>
-                <h3>{post.title}</h3>
-                <p className="hb-muted" style={{ fontSize: 'var(--ds-text-sm)' }}>
-                  {post.excerpt}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </Section>
-      <BlogSection />
-    </>
-  );
-}
-
 export function LegalPage({ config }: { config: SiteConfig }) {
+  const { t } = useI18n();
   const { slug } = useParams();
   const isPrivacy = slug === 'privacy';
-  const title = isPrivacy ? 'Privacy Policy' : 'Terms & Conditions';
+  const title = isPrivacy ? t.subpages.privacyTitle : t.subpages.termsTitle;
+  const canonicalPath = isPrivacy ? '/legal/privacy' : '/legal/terms';
+  const doc = isPrivacy ? PRIVACY_POLICY_DOC : TERMS_AND_CONDITIONS_DOC;
 
   return (
     <>
+      <SeoHead
+        title={`${title} | VANMOOL Herbal`}
+        description={`Read the ${title} for the VANMOOL Herbal catalog and wholesale inquiry website.`}
+        canonicalPath={canonicalPath}
+        schemas={[
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: title, path: canonicalPath },
+          ]),
+        ]}
+      />
       <PageHeroBanner config={config} title={title} breadcrumbCurrent={title} />
       <Section surface="primary" padding="md" width="narrow">
         <div className="ds-stack-md">
-          <HerbaEyebrow label="Legal Information" />
-          <h2>{title}</h2>
-          <p className="hb-muted">
-            {isPrivacy
-              ? `${config.brand.name} respects your privacy. Any newsletter email address or contact inquiry submitted on this starter site is processed locally in your browser unless connected to a backend endpoint.`
-              : `Use of the ${config.brand.name} design system starter and wellness catalog is provided for demonstration and configurable website deployment.`}
+          <p className="hb-muted" style={{ fontWeight: 600 }}>
+            {doc.subtitle}
           </p>
-          <div>
+
+          {doc.sections.flatMap((section, sIdx) =>
+            section.paragraphs.map((paragraph, pIdx) => (
+              <p key={`${sIdx}-${pIdx}`} className="hb-muted">
+                {paragraph}
+              </p>
+            ))
+          )}
+
+          <p className="hb-muted">{doc.importantNote}</p>
+
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', paddingTop: '0.5rem' }}>
             <Button to="/" variant="secondary" iconRight={<ArrowRight size={16} />}>
-              Back to Home
+              {t.subpages.backToHome}
+            </Button>
+            <Button to="/contact" variant="outline">
+              Contact Us
+            </Button>
+          </div>
+        </div>
+      </Section>
+    </>
+  );
+}
+
+interface ThankYouLocationState {
+  customerName?: string;
+  productName?: string;
+  packSize?: string;
+  qty?: number;
+  inquiryText?: string;
+  delivered?: boolean;
+  emailSent?: boolean;
+  whatsappSent?: boolean;
+}
+
+export function ThankYouPage({ config }: { config: SiteConfig }) {
+  const location = useLocation();
+  const state = (location.state as ThankYouLocationState | null) ?? null;
+  const whatsappMessage = state?.inquiryText
+    ? encodeURIComponent(state.inquiryText)
+    : encodeURIComponent('Hello VANMOOL team, I would like to submit a product inquiry.');
+  const whatsappHref = `${config.footer.contact.whatsappUrl}?text=${whatsappMessage}`;
+  const isDelivered = Boolean(state?.delivered);
+
+  const deliveryChannels = [
+    state?.emailSent ? 'Email (info@prcsurgical.com)' : '',
+    state?.whatsappSent ? 'WhatsApp' : '',
+  ]
+    .filter(Boolean)
+    .join(' & ');
+
+  return (
+    <>
+      <SeoHead
+        title={isDelivered ? 'Inquiry Sent | VANMOOL Herbal' : 'Inquiry Prepared | VANMOOL Herbal'}
+        description="Your VANMOOL Herbal inquiry confirmation and direct WhatsApp connect."
+        canonicalPath="/thank-you"
+        robots="noindex, nofollow"
+      />
+      <PageHeroBanner
+        config={config}
+        eyebrow="INQUIRY CONFIRMATION"
+        title={isDelivered ? 'Inquiry Sent Successfully' : 'Your Inquiry Summary Is Ready'}
+        description="Review your inquiry confirmation and connect directly with our team for wholesale or product support."
+        breadcrumbCurrent="Thank You"
+      />
+      <Section surface="primary" padding="md" width="narrow">
+        <div className="ds-stack-md" role="status" aria-live="polite">
+          <HerbaEyebrow label="Next Steps" />
+          <h2>
+            {state?.customerName
+              ? `Thank you, ${state.customerName}`
+              : 'Thank You for Reaching Out'}
+          </h2>
+          <p className="hb-muted">
+            {isDelivered
+              ? `Your inquiry has been automatically dispatched to our PRC SURGICAL / VANMOOL Herbal desk via ${deliveryChannels}. You can also click below to start a live WhatsApp chat.`
+              : 'Your inquiry details have been validated locally. Automated email/WhatsApp dispatch is not configured in this local preview, so please click below to send your inquiry directly via WhatsApp.'}
+          </p>
+
+          {state?.inquiryText && (
+            <div className="ds-status-banner" style={{ color: 'var(--ds-color-text-primary)' }}>
+              <strong>{isDelivered ? 'Submitted Inquiry:' : 'Prepared Inquiry:'}</strong>{' '}
+              {state.inquiryText}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', paddingTop: '0.25rem' }}>
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ds-btn ds-btn--primary ds-btn--md"
+            >
+              {isDelivered ? 'Continue on WhatsApp →' : 'Send via WhatsApp →'}
+            </a>
+            <Button to="/products" variant="secondary" iconRight={<ArrowRight size={16} />}>
+              Explore Products
+            </Button>
+            <Button to="/contact" variant="outline">
+              Back to Contact
             </Button>
           </div>
         </div>
@@ -340,19 +518,28 @@ export function LegalPage({ config }: { config: SiteConfig }) {
 }
 
 export function NotFoundPage({ config }: { config: SiteConfig }) {
+  const { t } = useI18n();
+
   return (
     <>
-      <PageHeroBanner config={config} title="404 — Page Not Found" breadcrumbCurrent="404" />
+      <SeoHead
+        title="404 — Page Not Found | VANMOOL Herbal"
+        description="The requested page could not be found on VANMOOL Herbal."
+        canonicalPath="/404"
+        robots="noindex, nofollow"
+      />
+      <PageHeroBanner
+        config={config}
+        title={t.subpages.notFoundPageTitle}
+        breadcrumbCurrent={t.subpages.notFoundBreadcrumb}
+      />
       <Section surface="primary" padding="lg">
         <div style={{ textAlign: 'center', maxWidth: '34rem', marginInline: 'auto' }} className="ds-stack-md">
-          <h2>This Botanical Path Isn&apos;t Here</h2>
-          <p className="hb-muted">
-            The page you requested could not be found. Return to the homepage to explore our
-            supplements and wellness journal.
-          </p>
+          <h2>{t.subpages.notFoundHeading}</h2>
+          <p className="hb-muted">{t.subpages.notFoundBody}</p>
           <div>
             <Button to="/" iconRight={<ArrowRight size={16} />}>
-              Back to Home
+              {t.subpages.backToHome}
             </Button>
           </div>
         </div>

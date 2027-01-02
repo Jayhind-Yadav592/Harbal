@@ -1,12 +1,19 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import './design-system/tokens.css';
 import './design-system/motion.css';
 import './design-system/reset.css';
 import { App } from './App';
 
-createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root')!;
+const appTree = (
   <StrictMode>
     <App />
-  </StrictMode>,
+  </StrictMode>
 );
+
+if (rootElement.hasChildNodes()) {
+  hydrateRoot(rootElement, appTree);
+} else {
+  createRoot(rootElement).render(appTree);
+}
